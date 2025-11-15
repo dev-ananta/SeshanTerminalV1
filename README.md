@@ -139,6 +139,88 @@ The app opens and automatically starts:
 - Certificate stored in: `~/Library/Application Support/SeshanTerminal/Certs/`
 - Browser may show security warning (expected for self-signed cert)
 
+## Packaging & Notarization
+
+This repository includes helper packaging scripts in the `packaging/` folder to create a DMG or a PKG and to assist with codesigning and notarization.
+
+- `packaging/create_dmg.sh` — simple DMG builder (uses a `.VolumeIcon.icns` if present on the volume).
+- `packaging/build_pkg.sh` — builds a `.pkg` from an `.app` using `pkgbuild`.
+- `packaging/sign_and_notarize.sh` — helper script to perform `codesign` and submit artifacts to Apple's notarization service (`notarytool` recommended, `altool` fallback supported).
+
+Notarization notes:
+- Prefer using `xcrun notarytool` with an API key: set `NOTARY_KEY_PATH`, `NOTARY_KEY_ID`, and `NOTARY_ISSUER` environment variables before running `packaging/sign_and_notarize.sh`.
+- As a fallback you can use `APPLE_ID` and `APP_SPECIFIC_PASSWORD` (app-specific password) with `BUNDLE_ID` set for `altool` submissions.
+- The `sign_and_notarize.sh` script will attempt to staple the notarization ticket with `xcrun stapler` when available.
+
+Example (recommended, using notarytool):
+```
+export SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+export NOTARY_KEY_PATH="/path/to/AuthKey_ABC123DEFG.p8"
+export NOTARY_KEY_ID="ABC123DEFG"
+export NOTARY_ISSUER="TEAMID"
+./packaging/sign_and_notarize.sh /path/to/SeshanTerminal.pkg
+```
+
+If you prefer to sign/notarize locally via Xcode's Organizer, that workflow is also suitable — the helper scripts are provided as a lightweight alternative for CI or local terminal workflows.
+ 
+Quick checklist for producing distributables
+------------------------------------------
+
+- Build the app (recommended: Archive in Xcode for production builds). For development you can use `swift build` but Xcode Archives are recommended for proper code signing:
+
+```bash
+# Xcode: Product -> Archive -> Export (Developer ID)
+# or
+swift build -c release
+```
+
+- Create an installer package from the `.app` (the helper script will do this if you pass an `.app`):
+
+```bash
+# The sign_and_notarize.sh script can accept an .app and will build a pkg
+./packaging/sign_and_notarize.sh /path/to/SeshanTerminal.app
+```
+
+- Create a DMG (optional):
+
+```bash
+# create a DMG using the helper; optionally ensure packaging/.VolumeIcon.icns exists on the mounted volume
+./packaging/create_dmg.sh /path/to/SeshanTerminal.app
+```
+
+CI (GitHub Actions) example (high level)
+----------------------------------------
+
+Below is a minimal GitHub Actions job snippet demonstrating how you might run build, sign, and notarize steps using repository secrets. This is a template — adapt to your CI environment.
+
+```yaml
+jobs:
+  build-and-notarize:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: xcode-select --install || true
+      - name: Build (Xcode Archive)
+        run: |
+          xcodebuild -project YourProject.xcodeproj -scheme SeshanTerminal -configuration Release -archivePath build/SeshanTerminal.xcarchive archive
+          xcodebuild -exportArchive -archivePath build/SeshanTerminal.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export
+      - name: Sign & Notarize
+        env:
+          SIGNING_IDENTITY: ${{ secrets.SIGNING_IDENTITY }}
+          INSTALLER_SIGNING_IDENTITY: ${{ secrets.INSTALLER_SIGNING_IDENTITY }}
+          NOTARY_KEY_PATH: ${{ secrets.NOTARY_KEY_BASE64 }} # store key base64 and write to file in runner
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          echo "$NOTARY_KEY_PATH" | base64 --decode > notary.p8
+          ./packaging/sign_and_notarize.sh build/export/SeshanTerminal.pkg
+```
+
+Security notes:
+- Never store raw private keys or passwords directly in repository; use CI secrets. For `notarytool` prefer App Store Connect API keys (.p8) with restricted access.
+- Test the process locally before adding to CI to validate identities, bundle identifiers, and the exported `.app`/`.pkg` layout.
+
 ## Project Structure
 
 ```

@@ -3,9 +3,9 @@ Packaging notes — Icon & Installer
 This folder contains helper scripts and the volume icon used when building the distributable DMG/PKG for macOS.
 
 Files:
-- `.VolumeIcon.icns` — placeholder for the volume icon that will appear for the mounted DMG (replace with real `.icns`).
 - `create_dmg.sh` — basic script to build a simple compressed DMG containing your `.app`.
 - `build_pkg.sh` — simple script to build a `.pkg` using `pkgbuild`.
+- `sign_and_notarize.sh` — helper to codesign, build installer from an `.app`, and submit for notarization.
 
 How the icon is controlled for DMG/PKG:
 - macOS uses an `.icns` format for icons. For a DMG volume icon, a file named `.VolumeIcon.icns` placed at the root of the mounted volume will be used as the volume icon. You must set the custom-icon attribute on the volume; the `create_dmg.sh` script attempts to set this.
@@ -30,7 +30,9 @@ How to generate a proper `.icns` from PNG sources:
 iconutil -c icns path/to/icon.iconset -o packaging/MyApp.icns
 ```
 
-3. Place the generated `MyApp.icns` at `packaging/.VolumeIcon.icns` (rename as `.VolumeIcon.icns`) to use it for DMG volume icon.
+3. Place the generated `MyApp.icns` at `packaging/.VolumeIcon.icns` (rename as `.VolumeIcon.icns`) on the volume you use to build the DMG so Finder will use it as the mounted volume icon.
+
+Note: This repository no longer includes a placeholder `.VolumeIcon.icns`. Generate one locally if you want a custom DMG icon.
 
 Embedding icon into the `.app` (Xcode process):
 - Open your Xcode project or generated Xcode project for the app.
@@ -56,7 +58,27 @@ Creating the DMG and PKG (manual quick steps):
 
 Notes:
 - For production-ready installers and DMGs with custom layout, background, and window positioning, we recommend using `create-dmg` (https://github.com/create-dmg/create-dmg) or a more advanced packaging pipeline that sets the Finder window layout and background image via AppleScript.
-- For code signing and notarization, use `codesign` and `xcrun altool` / `notarytool` before distributing.
+- For code signing and notarization, use `codesign` and `xcrun notarytool` (preferred) or `xcrun altool` before distributing. Use the included `sign_and_notarize.sh` to automate common steps.
+
+Example full local workflow
+---------------------------
+
+1. Build and archive in Xcode (recommended) or `swift build` for development.
+2. Export the `.app` from the Xcode archive (or use the built `.app`).
+3. Run the helper to sign, build a `.pkg`, and notarize (the script will build a `.pkg` when given an `.app`):
+
+```bash
+export SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+export INSTALLER_SIGNING_IDENTITY="Developer ID Installer: Your Name (TEAMID)"
+export NOTARY_KEY_PATH="/path/to/AuthKey_ABC123DEFG.p8"
+export NOTARY_KEY_ID="ABC123DEFG"
+export NOTARY_ISSUER="TEAMID"
+export BUNDLE_ID="io.yourcompany.SeshanTerminal"
+export VERSION="1.0"
+./packaging/sign_and_notarize.sh /path/to/SeshanTerminal.app
+```
+
+4. Optionally create a DMG from the signed `.app` or signed `.pkg` using `create_dmg.sh`.
 
 Xcode-based process (recommended for macOS .app/.pkg distribution)
 
@@ -72,3 +94,31 @@ Xcode-based process (recommended for macOS .app/.pkg distribution)
 7. Use the `.app` to create a `.dmg` as above (or use Xcode's export options that produce an installer).
 
 This README provides the minimal scripts to get started. Replace the placeholder icon in `packaging/.VolumeIcon.icns` with a real `.icns` generated via `iconutil` to control the displayed icon for the DMG volume.
+ 
+Signing and notarization
+------------------------
+
+This repository includes a helper `packaging/sign_and_notarize.sh` which assists with codesigning and submitting an artifact for notarization. It supports the modern `notarytool` API-key flow and falls back to the older `altool` approach when an app-specific password is provided.
+
+Quick usage examples:
+
+```bash
+# Recommended: notarytool with API key
+export SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+export NOTARY_KEY_PATH="/path/to/AuthKey_ABC123DEFG.p8"
+export NOTARY_KEY_ID="ABC123DEFG"
+export NOTARY_ISSUER="TEAMID"
+./packaging/sign_and_notarize.sh /path/to/SeshanTerminal.pkg
+
+# Fallback: Apple ID + app-specific password
+export SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+export APPLE_ID="you@example.com"
+export APP_SPECIFIC_PASSWORD="app-specific-password"
+export BUNDLE_ID="io.yourcompany.SeshanTerminal"
+./packaging/sign_and_notarize.sh /path/to/SeshanTerminal.dmg
+```
+
+Notes:
+- Provide `SIGNING_IDENTITY` to allow the script to perform `codesign`. If the artifact is already signed, you may skip this, but notarization credentials are still required.
+- Prefer `NOTARY_KEY_PATH` + `NOTARY_KEY_ID` + `NOTARY_ISSUER` for `xcrun notarytool`. If unavailable, use `APPLE_ID` + `APP_SPECIFIC_PASSWORD` (altool fallback).
+- The script will attempt to `staple` the notarization ticket using `xcrun stapler` when available.
