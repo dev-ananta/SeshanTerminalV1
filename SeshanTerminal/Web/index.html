@@ -3,15 +3,20 @@
 <head>
   <meta charset="utf-8"/>
   <title>Seshan Terminal (Browser)</title>
+  <link rel="icon" type="image/png" href="/terminal-logo-favicon.png" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm/css/xterm.css" />
   <style>
     body { margin: 0; height: 100vh; display:flex; flex-direction:column; }
     #term { flex: 1; }
-    header { padding: 8px; background: #111; color: #fff; font-family: monospace; }
+    header { padding: 8px; background: #111; color: #fff; font-family: monospace; display: flex; align-items: center; gap: 8px; }
+    header img { height: 24px; width: auto; }
   </style>
 </head>
 <body>
-  <header>Seshan Terminal — It's the Seshan Way — Browser</header>
+  <header>
+    <img src="/terminal-logo-favicon.png" alt="Seshan Terminal Logo" />
+    <span>Seshan Terminal — It's the Seshan Way — Browser</span>
+  </header>
   <div id="term"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/xterm/lib/xterm.js"></script>

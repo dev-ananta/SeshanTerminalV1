@@ -232,13 +232,13 @@ SeshanTerminal/
 │   ├── Bridging-Header.h                  # C header bridge
 │   ├── Sources/
 │   │   ├── SeshanTerminalApp.swift        # @main app entry point
-│   │   ├── ContentView.swift              # Multi-tab SwiftUI terminal view with themes
+│   │   ├── ContentView.swift              # Multi-tab SwiftUI terminal view with themes + logo
 │   │   ├── SessionManager.swift           # Tab/session lifecycle management
 │   │   ├── TerminalSession.swift          # Per-session PTY + environment isolation
 │   │   ├── ThemeManager.swift             # Theme state management
 │   │   ├── TerminalViewModel.swift        # Legacy MVVM (deprecated, use TerminalSession)
 │   │   ├── LocalServer.swift              # NIO server with HTTPS support
-│   │   ├── HTTPStaticFileHandler.swift    # HTTP handler for files
+│   │   ├── HTTPStaticFileHandler.swift    # HTTP handler for files + logo assets
 │   │   ├── WebSocketHandler.swift         # WebSocket PTY bridge
 │   │   ├── CertificateHelper.swift        # Self-signed HTTPS cert generation
 │   │   ├── PtyBridge/
@@ -247,10 +247,25 @@ SeshanTerminal/
 │   │   │       ├── PtyBridge.h            # C header
 │   │   │       └── module.modulemap       # Module mapping
 │   │   └── Bridging-Header.h              # Swift↔C bridge
+│   ├── Resources/
+│   │   ├── AppIcon.icns                   # Application icon for .app bundle
+│   │   ├── TerminalLogos/                 # 4 logo variants (256x256 PNG)
+│   │   │   ├── Terminal_1.png
+│   │   │   ├── Terminal_2.png
+│   │   │   ├── Terminal_3.png
+│   │   │   └── Terminal_4.png
 │   └── Web/
-│       ├── index.html                     # Frontend HTML
+│       ├── index.html                     # Frontend HTML with logo display
 │       ├── xterm.css                      # Terminal styling
 │       └── xterm.js                       # xterm.js library
+├── packaging/
+│   ├── README.md                          # Packaging instructions
+│   ├── TerminalLogos/                     # Copy of logo resources for packaging
+│   ├── icon.iconset/                      # Icon set for DMG volume icon
+│   ├── .VolumeIcon.icns                   # Generated DMG volume icon
+│   ├── create_dmg.sh                      # DMG builder script
+│   ├── build_pkg.sh                       # PKG builder script
+│   └── sign_and_notarize.sh               # Code signing & notarization helper
 └── LICENSE                                # License file
 ```
 

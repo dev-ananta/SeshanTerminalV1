@@ -9,6 +9,24 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // App header with logo
+            HStack(spacing: 8) {
+                Image("Terminal_1")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 24)
+                
+                Text("Seshan Terminal")
+                    .font(.headline)
+                    .foregroundColor(themeManager.currentTheme.foreground)
+                
+                Spacer()
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color(NSColor.controlBackgroundColor))
+            .border(Color.gray.opacity(0.3), width: 1)
+            
             // Tab bar
             HStack(spacing: 8) {
                 ScrollView(.horizontal, showsIndicators: false) {

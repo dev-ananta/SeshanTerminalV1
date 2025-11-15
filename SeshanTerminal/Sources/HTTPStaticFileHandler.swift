@@ -28,25 +28,50 @@ final class HTTPHandler: ChannelInboundHandler {
     }
 
     private func handleRequest(context: ChannelHandlerContext) {
-        guard requestHead != nil else {
+        guard let head = requestHead else {
             respondNotFound(context: context)
             return
         }
 
-        // Serve index.html for all requests
+        let path = head.uri
+        
+        // Serve favicon/logo requests from TerminalLogos
+        if path.hasPrefix("/terminal-logo-favicon.png") || path == "/favicon.ico" {
+            // Serve Terminal_1.png as favicon
+            if let file = loadResource(name: "TerminalLogos/Terminal_1.png") {
+                serveFile(context: context, data: file, contentType: "image/png")
+                return
+            }
+        }
+        
+        // Serve logo assets from TerminalLogos
+        if path.hasPrefix("/terminal-logo") || path.hasPrefix("/Terminal_") {
+            // Extract the filename from the path
+            let filename = String(path.dropFirst(1)) // Remove leading slash
+            if let file = loadResource(name: "TerminalLogos/\(filename)") {
+                serveFile(context: context, data: file, contentType: "image/png")
+                return
+            }
+        }
+
+        // Serve index.html for all other requests
         if let file = loadResource(name: "Web/index.html") {
-            var buffer = context.channel.allocator.buffer(capacity: file.count)
-            buffer.writeBytes(file)
-            var headers = HTTPHeaders()
-            headers.add(name: "content-type", value: "text/html; charset=utf-8")
-            headers.add(name: "content-length", value: "\(buffer.readableBytes)")
-            let head = HTTPResponseHead(version: .http1_1, status: .ok, headers: headers)
-            context.write(self.wrapOutboundOut(.head(head)), promise: nil)
-            context.write(self.wrapOutboundOut(.body(.byteBuffer(buffer))), promise: nil)
-            context.writeAndFlush(self.wrapOutboundOut(.end(nil)), promise: nil)
+            serveFile(context: context, data: file, contentType: "text/html; charset=utf-8")
         } else {
             respondNotFound(context: context)
         }
+    }
+    
+    private func serveFile(context: ChannelHandlerContext, data: [UInt8], contentType: String) {
+        var buffer = context.channel.allocator.buffer(capacity: data.count)
+        buffer.writeBytes(data)
+        var headers = HTTPHeaders()
+        headers.add(name: "content-type", value: contentType)
+        headers.add(name: "content-length", value: "\(buffer.readableBytes)")
+        let head = HTTPResponseHead(version: .http1_1, status: .ok, headers: headers)
+        context.write(self.wrapOutboundOut(.head(head)), promise: nil)
+        context.write(self.wrapOutboundOut(.body(.byteBuffer(buffer))), promise: nil)
+        context.writeAndFlush(self.wrapOutboundOut(.end(nil)), promise: nil)
     }
 
     private func respondNotFound(context: ChannelHandlerContext) {

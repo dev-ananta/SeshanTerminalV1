@@ -3,36 +3,33 @@ Packaging notes — Icon & Installer
 This folder contains helper scripts and the volume icon used when building the distributable DMG/PKG for macOS.
 
 Files:
+- `TerminalLogos/` — folder containing 4 PNG logo variants (Terminal_1.png through Terminal_4.png, all 256x256).
+- `icon.iconset/` — directory with icon PNGs prepared for `iconutil` (copied from TerminalLogos).
+- `.VolumeIcon.icns` — generated DMG volume icon (created from icon.iconset via `iconutil`).
 - `create_dmg.sh` — basic script to build a simple compressed DMG containing your `.app`.
 - `build_pkg.sh` — simple script to build a `.pkg` using `pkgbuild`.
 - `sign_and_notarize.sh` — helper to codesign, build installer from an `.app`, and submit for notarization.
 
 How the icon is controlled for DMG/PKG:
 - macOS uses an `.icns` format for icons. For a DMG volume icon, a file named `.VolumeIcon.icns` placed at the root of the mounted volume will be used as the volume icon. You must set the custom-icon attribute on the volume; the `create_dmg.sh` script attempts to set this.
+- A `.VolumeIcon.icns` is already generated from the `TerminalLogos` and placed in this folder (`packaging/.VolumeIcon.icns`). The `create_dmg.sh` script will use it automatically when creating the DMG.
 - For an application bundle (`.app`) icon, embed an `AppIcon` into the app bundle's asset catalog (`Assets.xcassets`) or replace the `.icns` file at `YourApp.app/Contents/Resources/AppIcon.icns`.
 
-How to generate a proper `.icns` from PNG sources:
-1. Create an `icon.iconset` directory with PNGs of the appropriate sizes (recommended 16x16, 32x32, 128x128, 256x256, 512x512, 1024x1024). Example names:
-   - `icon_16x16.png`
-   - `icon_16x16@2x.png` (32x32)
-   - `icon_32x32.png`
-   - `icon_32x32@2x.png` (64x64)
-   - `icon_128x128.png`
-   - `icon_128x128@2x.png` (256x256)
-   - `icon_256x256.png`
-   - `icon_256x256@2x.png` (512x512)
-   - `icon_512x512.png`
-   - `icon_512x512@2x.png` (1024x1024)
+Icon workflow with TerminalLogos:
 
-2. Run `iconutil` to convert:
+This repository includes `TerminalLogos/` with 4 PNG variants (Terminal_1.png through Terminal_4.png, all 256x256). The `.VolumeIcon.icns` has already been generated from these logos and is ready to use.
+
+If you need to regenerate or customize the `.icns`:
+
+1. Replace or customize PNGs in `TerminalLogos/`.
+2. Copy them to `icon.iconset/` with standard names (e.g., `icon_256x256.png`, `icon_128x128.png`, etc.).
+3. Run `iconutil` to generate a new `.icns`:
 
 ```bash
-iconutil -c icns path/to/icon.iconset -o packaging/MyApp.icns
+iconutil -c icns packaging/icon.iconset -o packaging/.VolumeIcon.icns
 ```
 
-3. Place the generated `MyApp.icns` at `packaging/.VolumeIcon.icns` (rename as `.VolumeIcon.icns`) on the volume you use to build the DMG so Finder will use it as the mounted volume icon.
-
-Note: This repository no longer includes a placeholder `.VolumeIcon.icns`. Generate one locally if you want a custom DMG icon.
+The `.VolumeIcon.icns` file will be used automatically by `create_dmg.sh` when building the DMG volume icon.
 
 Embedding icon into the `.app` (Xcode process):
 - Open your Xcode project or generated Xcode project for the app.
@@ -93,7 +90,7 @@ Xcode-based process (recommended for macOS .app/.pkg distribution)
 6. Export will create an `.app` and/or `.pkg` depending on options.
 7. Use the `.app` to create a `.dmg` as above (or use Xcode's export options that produce an installer).
 
-This README provides the minimal scripts to get started. Replace the placeholder icon in `packaging/.VolumeIcon.icns` with a real `.icns` generated via `iconutil` to control the displayed icon for the DMG volume.
+This README provides helper scripts and pre-generated icons for packaging SeshanTerminal as a distributable DMG or PKG. The `.VolumeIcon.icns` is ready to use with `create_dmg.sh`. The `sign_and_notarize.sh` script automates code signing and notarization for macOS distribution.
  
 Signing and notarization
 ------------------------
