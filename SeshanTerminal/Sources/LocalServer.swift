@@ -1,10 +1,11 @@
 // LocalServer.swift
-// Requires SwiftNIO packages: NIO, NIOHTTP1, NIOWebSocket
+// Requires SwiftNIO packages: NIO, NIOHTTP1, NIOWebSocket, NIOSSL
 
 import Foundation
 import NIO
 import NIOHTTP1
 import NIOWebSocket
+import NIOSSL
 
 final class LocalServer {
 
@@ -12,10 +13,12 @@ final class LocalServer {
     private var channel: Channel?
     private let port: Int
     private let host: String
+    private let useHTTPS: Bool
 
-    init(host: String = "127.0.0.1", port: Int = 8080) {
+    init(host: String = "127.0.0.1", port: Int = 8080, useHTTPS: Bool = true) {
         self.host = host
         self.port = port
+        self.useHTTPS = useHTTPS
     }
 
     func start() throws {
@@ -26,15 +29,39 @@ final class LocalServer {
         guard let group = group else { return }
 
         let httpHandler = HTTPHandler()
-
+        
         let bootstrap = ServerBootstrap(group: group)
             // Backlog, reuseaddr
             .serverChannelOption(ChannelOptions.backlog, value: 256)
             .serverChannelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
             // Child channels
             .childChannelInitializer { channel in
-                return channel.pipeline.configureHTTPServerPipeline().flatMap {
-                    channel.pipeline.addHandler(httpHandler)
+                if self.useHTTPS {
+                    // Add TLS handler for HTTPS
+                    guard let (certPath, keyPath) = CertificateHelper.getOrCreateCertificate() else {
+                        return channel.eventLoop.makeFailedFuture(NSError(domain: "CertError", code: -1))
+                    }
+                    
+                    do {
+                        let sslContext = try NIOSSLContext(configuration: .makeServerConfiguration(
+                            certificateChain: try NIOSSLCertificate.fromPEMFile(certPath).map { .certificate($0) },
+                            privateKey: .file(keyPath)
+                        ))
+                        let sslHandler = NIOSSLServerHandler(context: sslContext)
+                        return channel.pipeline.addHandler(sslHandler).flatMap {
+                            channel.pipeline.configureHTTPServerPipeline()
+                        }.flatMap {
+                            channel.pipeline.addHandler(httpHandler)
+                        }
+                    } catch {
+                        print("TLS setup failed: \(error)")
+                        return channel.eventLoop.makeFailedFuture(error)
+                    }
+                } else {
+                    // Plain HTTP
+                    return channel.pipeline.configureHTTPServerPipeline().flatMap {
+                        channel.pipeline.addHandler(httpHandler)
+                    }
                 }
             }
             .childChannelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
@@ -42,7 +69,8 @@ final class LocalServer {
 
         let channelFuture = bootstrap.bind(host: host, port: port)
         channel = try channelFuture.wait()
-        print("SeshanTerminal local web server started at http://\(host):\(port)")
+        let protocol_str = useHTTPS ? "https" : "http"
+        print("SeshanTerminal local web server started at \(protocol_str)://\(host):\(port)")
     }
 
     func stop() {

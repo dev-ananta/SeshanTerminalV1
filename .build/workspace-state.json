@@ -58,6 +58,23 @@
       {
         "basedOn" : null,
         "packageRef" : {
+          "identity" : "swift-nio-ssl",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/apple/swift-nio-ssl.git",
+          "name" : "swift-nio-ssl"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "173cc69a058623525a58ae6710e2f5727c663793",
+            "version" : "2.36.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swift-nio-ssl"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
           "identity" : "swift-system",
           "kind" : "remoteSourceControl",
           "location" : "https://github.com/apple/swift-system.git",

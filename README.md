@@ -10,6 +10,11 @@ A native macOS terminal application built with SwiftUI that provides a web-based
 - **NIO-based Server**: Asynchronous networking with Swift NIO framework
 - **Web Frontend**: Browser-based terminal using xterm.js (included)
 - **Local Server**: HTTP+WebSocket server running on `127.0.0.1:8080`
+- **HTTPS Support**: Self-signed local certificates for secure connections (https://localhost:8080)
+- **Multiple Terminal Tabs**: Create, switch, and manage multiple isolated terminal sessions
+- **Theme Customization**: Built-in themes - Catppuccin, Dracula, OneDark, Seshan
+- **Python Support**: Auto-detection of python3, environment isolation, python→python3 aliasing
+- **Shell Isolation**: Each tab has its own PTY, environment variables, and working directory
 
 ## Architecture
 
@@ -19,14 +24,70 @@ A native macOS terminal application built with SwiftUI that provides a web-based
    - PTY creation and process spawning via `spawn_pty()`
    - POSIX terminal I/O management
    - macOS-specific pty functions (`openpty`, `ioctl`, etc.)
+   - Python environment auto-configuration with PYTHONUNBUFFERED and python→python3 aliasing
 
 2. **SeshanTerminal** (Swift Executable)
    - SwiftUI app entry point (`SeshanTerminalApp`)
-   - Terminal UI view (`ContentView`)
-   - Observable view model (`TerminalViewModel`)
-   - NIO server (`LocalServer`)
+   - Multi-tab terminal UI view (`ContentView`)
+   - Session management (`SessionManager`) for isolated terminal sessions
+   - Observable session class (`TerminalSession`) with per-session PTY
+   - Theme system (`ThemeManager`, `TerminalTheme`) with 4 built-in themes
+   - NIO server with HTTPS support (`LocalServer`)
    - HTTP handler for static files (`HTTPHandler`)
    - WebSocket PTY bridge (`WebSocketPtyHandler`)
+   - Certificate helper for self-signed HTTPS certs (`CertificateHelper`)
+
+### New Components (v2)
+
+#### SessionManager
+- Manages array of independent `TerminalSession` objects
+- Tracks active session ID
+- Supports creating/closing sessions
+- Maintains at least one session minimum
+
+#### TerminalSession
+- Per-session PTY isolation
+- Independent read/write queues via DispatchQueue
+- Per-session environment variables (PYTHONUNBUFFERED=1, python alias)
+- Working directory per session
+- Lifecycle management (start/stop)
+
+#### ThemeManager + TerminalTheme
+- 4 built-in themes with custom colors:
+  - **Catppuccin**: Soft, warm color palette
+  - **Dracula**: Dark with vibrant accents
+  - **OneDark**: Atom One Dark inspired
+  - **Seshan**: Green-on-black matrix style
+- Customizable: background, foreground, accent, cursor colors
+- Reactive theme switching with immediate UI update
+
+#### CertificateHelper
+- Generates self-signed HTTPS certificates on first run
+- Uses OpenSSL command-line tool (available on macOS)
+- Caches certificates in ~/Library/Application\ Support/SeshanTerminal/Certs/
+- Certificates valid for 365 days
+- Auto-generated for localhost domain
+
+### Data Flow
+
+```
+User Input (SwiftUI) → ActiveSession.send() → Darwin.write() → PTY Master FD
+PTY → Darwin.read() → DispatchSourceRead → TerminalSession.output → UI Update
+WebSocket Client → WebSocketPtyHandler.channelRead() → PTY Master FD
+PTY → WebSocketPtyHandler.spawnPTYAndStartReading() → WebSocket Frame → Client
+```
+
+### Multi-Session Flow
+
+```
+SessionManager (ObservableObject)
+├── TerminalSession #1 (PTY + Env A)
+├── TerminalSession #2 (PTY + Env B)  ← Active
+└── TerminalSession #N (PTY + Env N)
+
+Tab Click → SessionManager.setActiveSession(id) → activeSessionId updates
+ContentView observes activeSessionId → displays activeSession.output
+```
 
 ### Data Flow
 
@@ -37,49 +98,69 @@ WebSocket Client → WebSocketPtyHandler.channelRead() → PTY Master FD
 PTY → WebSocketPtyHandler.spawnPTYAndStartReading() → WebSocket Frame → Client
 ```
 
-## Requirements
+## Usage
 
-- macOS 13.0+
-- Swift 5.9+
-- Xcode 15+ (for development)
-
-## Building
+### Running the App
 
 ```bash
 swift build
-```
-
-## Running
-
-```bash
 .build/debug/SeshanTerminal
 ```
 
-Or from Xcode:
-```bash
-open -a Xcode .
-```
+The app opens and automatically starts:
+- Server on **https://localhost:8080** (HTTPS by default)
+- SwiftUI terminal view with Python 3 REPL
+- One initial terminal session
 
-The app opens a window and starts a local server on `http://127.0.0.1:8080`.
+### Terminal Tabs
+
+- **Create Tab**: Click `+` button to spawn new isolated terminal session
+- **Switch Tab**: Click any tab label to switch active session
+- **Close Tab**: Click `x` on tab (minimum 1 tab always remains)
+- **Isolation**: Each tab has separate PTY, environment, working directory
+
+### Theme Selection
+
+- Click **🎨** (palette) icon to select theme
+- Options: Catppuccin, Dracula, OneDark, Seshan
+- Theme applies immediately to active terminal
+
+### Python Support
+
+- Auto-detects Python 3 on system
+- Sets `PYTHONUNBUFFERED=1` for unbuffered output
+- Creates `alias python=python3` in shell
+- Supports running Python scripts and REPL
+
+### HTTPS Access
+
+- Navigate to **https://localhost:8080** in browser (Safari/Chrome)
+- Self-signed certificate auto-generated on first run
+- Certificate stored in: `~/Library/Application Support/SeshanTerminal/Certs/`
+- Browser may show security warning (expected for self-signed cert)
 
 ## Project Structure
 
 ```
 SeshanTerminal/
-├── Package.swift                          # Swift Package manifest
+├── Package.swift                          # Swift Package manifest (with NIOSSL)
 ├── README.md                              # This file
 ├── .gitignore                             # Git ignore rules
 ├── SeshanTerminal/
 │   ├── Bridging-Header.h                  # C header bridge
 │   ├── Sources/
 │   │   ├── SeshanTerminalApp.swift        # @main app entry point
-│   │   ├── ContentView.swift              # SwiftUI terminal view
-│   │   ├── TerminalViewModel.swift        # MVVM observable state
-│   │   ├── LocalServer.swift              # NIO server bootstrap
+│   │   ├── ContentView.swift              # Multi-tab SwiftUI terminal view with themes
+│   │   ├── SessionManager.swift           # Tab/session lifecycle management
+│   │   ├── TerminalSession.swift          # Per-session PTY + environment isolation
+│   │   ├── ThemeManager.swift             # Theme state management
+│   │   ├── TerminalViewModel.swift        # Legacy MVVM (deprecated, use TerminalSession)
+│   │   ├── LocalServer.swift              # NIO server with HTTPS support
 │   │   ├── HTTPStaticFileHandler.swift    # HTTP handler for files
 │   │   ├── WebSocketHandler.swift         # WebSocket PTY bridge
+│   │   ├── CertificateHelper.swift        # Self-signed HTTPS cert generation
 │   │   ├── PtyBridge/
-│   │   │   ├── PtyBridge.c                # C implementation
+│   │   │   ├── PtyBridge.c                # C implementation (python support)
 │   │   │   └── include/
 │   │   │       ├── PtyBridge.h            # C header
 │   │   │       └── module.modulemap       # Module mapping
@@ -91,31 +172,85 @@ SeshanTerminal/
 └── LICENSE                                # License file
 ```
 
+## Requirements
+
+- macOS 13.0+
+- Swift 5.9+
+- Xcode 15+ (for development)
+- OpenSSL (included with macOS, used for HTTPS cert generation)
+
 ## Implementation Details
 
 ### PTY Management
 
-- Uses `openpty()` to create pseudo-terminal pairs
+- Uses `openpty()` to create pseudo-terminal pairs per session
 - `spawn_pty()` forks a child process and redirects stdio to the slave terminal
-- Parent process monitors master FD with `DispatchSourceRead` for async I/O
-- Supports multiple concurrent PTY connections (WebSocket clients)
+- Each session monitors its own master FD with `DispatchSourceRead` for async I/O
+- Supports multiple concurrent PTY connections (one per tab)
+- Environment setup: `PYTHONUNBUFFERED=1`, `alias python=python3` in shell init
 
 ### Networking
 
-- **HTTP**: Serves static files (index.html, xterm assets) on port 8080
+- **HTTP/HTTPS**: Serves static files (index.html, xterm assets) on port 8080
+- **HTTPS**: Self-signed certificates auto-generated using OpenSSL
 - **WebSocket**: Upgrades HTTP connections for bidirectional PTY communication
 - **Server**: `MultiThreadedEventLoopGroup` handles concurrent connections
+- **SSL/TLS**: NIOSSLServerHandler for secure connections (https://localhost:8080)
 
 ### Memory & Error Handling
 
 - Proper file descriptor cleanup with `Darwin.close()`
-- Process termination with `Darwin.kill()` on disconnect
+- Process termination with `Darwin.kill()` on session close
 - DispatchSource cancellation handlers for resource cleanup
 - Non-blocking I/O with `fcntl(F_SETFL, O_NONBLOCK)`
+- Per-session cleanup: each tab closes its own PTY on close
+
+### Session Isolation
+
+- Each `TerminalSession` has unique:
+  - UUID identifier
+  - Dedicated PTY (master/slave pair)
+  - Dedicated DispatchQueue for reads
+  - Independent output buffer
+  - Configurable working directory
+  - Isolated environment variables
+- Sessions don't interfere: closing one doesn't affect others
+- Switching tabs: just changes `SessionManager.activeSessionId` binding
+
+### Theme System
+
+- Four built-in color themes with customizable palettes
+- `ThemeManager` tracks current theme as `@Published` property
+- `ContentView` subscribes to theme changes for reactive UI updates
+- Colors applied to: background, foreground, accent, cursor
+- Themes immediately reflected in running terminal
+
+### HTTPS Certificate Generation
+
+- Runs on first app start if certs don't exist
+- Uses system `openssl` command: 
+  ```bash
+  openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes
+  ```
+- Certs stored: `~/Library/Application Support/SeshanTerminal/Certs/`
+- Valid for 365 days
+- Self-signed for localhost only
 
 ## Notes
 
-- The app starts a Python 3 REPL in the SwiftUI view by default
-- WebSocket handler spawns a `/bin/zsh` shell for browser connections
-- Both implementations use identical `spawn_pty()` C function via bridging
+### v2.0 Features (Latest)
+- Multiple terminal tabs with session isolation
+- HTTPS support with auto-generated self-signed certificates
+- Theme customization (4 built-in themes)
+- Python 3 auto-detection and environment aliasing
+- Per-session environment variables and working directories
+
+### Legacy Components
+- `TerminalViewModel.swift` - Original single-session implementation, kept for reference
+- Consider migrating to `TerminalSession` for new features
+
+### Known Limitations
+- HTTPS certificates are self-signed (browser warnings expected)
+- Only supports macOS 13.0+ (OpenSSL/PTY availability)
+- WebSocket handler uses `/bin/zsh`, native view uses python3 (configurable)
 - VS Code editor may show false "module not found" warnings despite successful builds
