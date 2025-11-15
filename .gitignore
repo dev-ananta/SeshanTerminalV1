@@ -1,0 +1,33 @@
+# Xcode
+*.pbxproj
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+*.dSYM/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+*.resolved
+Package.resolved
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/settings.json
+.vscode/launch.json
+*.swiftpm
+
+# Build outputs
+*.o
+*.a
+*.so
+*.dylib
+
+# Temporary files
+*~
+*.tmp
+.#*

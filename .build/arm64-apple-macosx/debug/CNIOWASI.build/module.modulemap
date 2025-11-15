@@ -1,0 +1,4 @@
+module CNIOWASI {
+    umbrella header "/Users/aparikh1/Desktop/SeshanTerminal/.build/checkouts/swift-nio/Sources/CNIOWASI/include/CNIOWASI.h"
+    export *
+}

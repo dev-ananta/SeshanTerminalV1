@@ -1,0 +1,4 @@
+module PtyBridge {
+  header "PtyBridge.h"
+  export *
+}

@@ -1,0 +1,15 @@
+.xterm {
+    font-family: monospace;
+    font-size: 14px;
+    line-height: 1.2;
+    background-color: #000000;
+    color: #ffffff;
+}
+
+.xterm-viewport {
+    overflow-y: scroll;
+}
+
+.xterm-screen {
+    position: relative;
+}

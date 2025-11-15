@@ -1,0 +1,3 @@
+module NIOEmbedded {
+    header "/Users/aparikh1/Desktop/SeshanTerminal/.build/arm64-apple-macosx/debug/NIOEmbedded.build/include/NIOEmbedded-Swift.h"
+}
