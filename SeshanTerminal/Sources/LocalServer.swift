@@ -5,7 +5,7 @@ import Foundation
 import NIO
 import NIOHTTP1
 import NIOWebSocket
-import NIOSSL
+@preconcurrency import NIOSSL
 
 final class LocalServer {
 
@@ -43,16 +43,20 @@ final class LocalServer {
                     }
                     
                     do {
+                        let serverPrivateKey = try NIOSSLPrivateKey(file: keyPath, format: .pem)
                         let sslContext = try NIOSSLContext(configuration: .makeServerConfiguration(
                             certificateChain: try NIOSSLCertificate.fromPEMFile(certPath).map { .certificate($0) },
-                            privateKey: .file(keyPath)
+                            privateKey: .privateKey(serverPrivateKey)
                         ))
-                        let sslHandler = NIOSSLServerHandler(context: sslContext)
-                        return channel.pipeline.addHandler(sslHandler).flatMap {
-                            channel.pipeline.configureHTTPServerPipeline()
-                        }.flatMap {
-                            channel.pipeline.addHandler(httpHandler)
+                        // Add SSL handler synchronously to avoid Sendable requirements in Swift 6
+                        do {
+                            try channel.pipeline.syncOperations.addHandler(NIOSSLServerHandler(context: sslContext))
+                            try channel.pipeline.syncOperations.configureHTTPServerPipeline()
+                        } catch {
+                            return channel.eventLoop.makeFailedFuture(error)
                         }
+                        // Continue asynchronously with remaining handler additions
+                        return channel.pipeline.addHandler(httpHandler)
                     } catch {
                         print("TLS setup failed: \(error)")
                         return channel.eventLoop.makeFailedFuture(error)
@@ -84,3 +88,4 @@ final class LocalServer {
         }
     }
 }
+
