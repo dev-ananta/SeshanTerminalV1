@@ -1,7 +1,10 @@
-# SeshanTerminal
+# SeshanTerminal V1
 
 A native macOS terminal application built with SwiftUI that provides a web-based interface to interact with local shell environments via WebSocket.
 
+```
+Please Note That The SeshanTerminal V1 Is A Discontinued Project; However A V2 May Release In The Future.
+```
 ## Features
 
 - **SwiftUI Interface**: Modern native macOS UI with terminal emulation
