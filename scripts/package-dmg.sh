@@ -50,7 +50,7 @@ ELECTRON_RUN_AS_NODE=1 "$APP/Contents/MacOS/$NAME" -e '
     process.exit(0);
   });
   setTimeout(() => { console.error("PTY test timed out"); process.exit(1); }, 15000);
-' "$APP/Contents/Resources/app.asar/node_modules/node-pty"
+' "$PWD/$APP/Contents/Resources/app.asar/node_modules/node-pty"
 
 # 4. Build the DMG.
 STAGE="$(mktemp -d)"
