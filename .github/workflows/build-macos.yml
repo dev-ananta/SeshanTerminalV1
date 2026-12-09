@@ -1,0 +1,91 @@
+name: Build macOS DMG
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: DMG (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64       # Apple Silicon (M1 and later)
+            runner: macos-15
+          - arch: x64         # Intel Macs
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check
+        run: npm run check
+
+      - name: Build app bundle
+        run: npx electron-builder --mac dir --${{ matrix.arch }} --publish never
+        env:
+          # No Apple Developer certificate is used; the app is ad-hoc signed
+          # in the next step, which needs no account and no admin rights.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Sign, test and package DMG
+        run: bash scripts/package-dmg.sh ${{ matrix.arch }}
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prism-Terminal-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.dmg.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download DMGs
+        uses: actions/download-artifact@v4
+        with:
+          path: dmgs
+          merge-multiple: true
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dmgs/*
+          generate_release_notes: true
+          body: |
+            **Which file do I need?**
+            - Apple Silicon (M1/M2/M3/M4…): `Prism-Terminal-*-arm64.dmg`
+            - Intel Mac: `Prism-Terminal-*-x64.dmg`
+
+            No administrator rights are needed. Open the DMG and read
+            *How to install (no admin needed).txt*.

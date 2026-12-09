@@ -1,3 +1,0 @@
-module NIOPosix {
-    header "/Users/aparikh1/Desktop/SeshanTerminal/.build/arm64-apple-macosx/debug/NIOPosix.build/include/NIOPosix-Swift.h"
-}

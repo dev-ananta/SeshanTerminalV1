@@ -1,356 +1,105 @@
-# SeshanTerminal V1
+# Prism Terminal
 
-A native macOS terminal application built with SwiftUI that provides a web-based interface to interact with local shell environments via WebSocket.
+A themeable macOS terminal built like the integrated terminal in VS Code (the same xterm.js and node-pty stack) and packaged as a `.dmg` by GitHub Actions. **It needs no administrator rights** to install, run or update.
 
-```
-Please Note That The SeshanTerminal V1 Is A Discontinued Project; However A V2 May Release In The Future.
-```
+![icon](build/icon.png)
+
 ## Features
 
-- **SwiftUI Interface**: Modern native macOS UI with terminal emulation
-- **WebSocket Bridge**: Real-time bidirectional communication via WebSocket
-- **PTY Support**: Full pseudo-terminal implementation for spawning interactive shells
-- **NIO-based Server**: Asynchronous networking with Swift NIO framework
-- **Web Frontend**: Browser-based terminal using xterm.js (included)
-- **Local Server**: HTTP+WebSocket server running on `127.0.0.1:8080`
-- **HTTPS Support**: Self-signed local certificates for secure connections (https://localhost:8080)
-- **Multiple Terminal Tabs**: Create, switch, and manage multiple isolated terminal sessions
-- **Theme Customization**: Built-in themes - Catppuccin, Dracula, OneDark, Seshan
-- **Python Support**: Auto-detection of python3, environment isolation, python→python3 aliasing
-- **Shell Isolation**: Each tab has its own PTY, environment variables, and working directory
+- **Live theme editor** (⌘,): pick primary, secondary and accent colours, text, cursor and selection colours, and the full 16-colour ANSI palette. Changes show up as you drag.
+- **Transparency controls**: background opacity (text stays crisp), tab-bar and panel opacity, whole-window opacity, and an optional macOS frosted-glass blur.
+- **8 built-in presets**: Prism Night, Glass, Ember, Forest, Ocean, Rose, Paper (light) and Mono. You can also export and import themes as `.json` files.
+- **Tabs and split panes**, like VS Code. Drag tabs to reorder them and drag dividers to resize panes (double-click a divider to even them out). New tabs and splits open in your current folder.
+- Tab titles show the running program (`vim`, `node`, `ssh`…).
+- Find in scrollback (⌘F), with match case and regex options.
+- ⌘-click opens links. Copy-on-select is optional.
+- Mac editing keys: ⌥←/→ jump by word, ⌘←/→ go to the start or end of the line, ⌥⌫ deletes a word, ⌘⌫ deletes the line.
+- Fonts, size, line height, letter spacing, weight, padding, cursor style and blink, scrollback, minimum contrast, shell program, arguments and start folder can all be changed.
+- Flow control keeps huge outputs (`yes`, `cat bigfile`) from freezing the window.
 
-## Architecture
+### Keyboard shortcuts
 
-### Targets
+| Action | Shortcut |
+| --- | --- |
+| New tab / new window | ⌘T / ⌘N |
+| Split pane | ⌘D |
+| Close pane / tab / window | ⌘W / ⌥⌘W / ⇧⌘W |
+| Next / previous tab | ⇧⌘] / ⇧⌘[ |
+| Next / previous pane | ⌘] / ⌘[ |
+| Go to tab 1–8, last tab | ⌘1 … ⌘8, ⌘9 |
+| Find | ⌘F |
+| Clear | ⌘K |
+| Bigger / smaller / default text | ⌘= / ⌘- / ⌘0 |
+| Appearance & settings | ⌘, |
 
-1. **PtyBridge** (C Module)
-   - PTY creation and process spawning via `spawn_pty()`
-   - POSIX terminal I/O management
-   - macOS-specific pty functions (`openpty`, `ioctl`, etc.)
-   - Python environment auto-configuration with PYTHONUNBUFFERED and python→python3 aliasing
+## Getting the DMG from GitHub Actions
 
-2. **SeshanTerminal** (Swift Executable)
-   - SwiftUI app entry point (`SeshanTerminalApp`)
-   - Multi-tab terminal UI view (`ContentView`)
-   - Session management (`SessionManager`) for isolated terminal sessions
-   - Observable session class (`TerminalSession`) with per-session PTY
-   - Theme system (`ThemeManager`, `TerminalTheme`) with 4 built-in themes
-   - NIO server with HTTPS support (`LocalServer`)
-   - HTTP handler for static files (`HTTPHandler`)
-   - WebSocket PTY bridge (`WebSocketPtyHandler`)
-   - Certificate helper for self-signed HTTPS certs (`CertificateHelper`)
+1. Push this folder to a GitHub repository. The workflow is at `.github/workflows/build-macos.yml`.
+2. Each push to `main` (or a manual run from **Actions → Build macOS DMG → Run workflow**) builds two DMGs:
+   - `Prism-Terminal-<version>-arm64.dmg` for Apple Silicon, built on `macos-15`
+   - `Prism-Terminal-<version>-x64.dmg` for Intel, built on `macos-15-intel`
 
-### New Components (v2)
+   You can download them from the run's **Artifacts** section.
+3. Pushing a tag such as `v1.0.0` also publishes both DMGs to a **GitHub Release**:
+   ```sh
+   git tag v1.0.0 && git push origin v1.0.0
+   ```
 
-#### SessionManager
-- Manages array of independent `TerminalSession` objects
-- Tracks active session ID
-- Supports creating/closing sessions
-- Maintains at least one session minimum
+Each build is ad-hoc signed, which needs no Apple Developer account. Before the DMG is made, CI checks that the packaged app can start a shell. If that check fails, the build fails.
 
-#### TerminalSession
-- Per-session PTY isolation
-- Independent read/write queues via DispatchQueue
-- Per-session environment variables (PYTHONUNBUFFERED=1, python alias)
-- Working directory per session
-- Lifecycle management (start/stop)
+## Installing without admin rights
 
-#### ThemeManager + TerminalTheme
-- 4 built-in themes with custom colors:
-  - **Catppuccin**: Soft, warm color palette
-  - **Dracula**: Dark with vibrant accents
-  - **OneDark**: Atom One Dark inspired
-  - **Seshan**: Green-on-black matrix style
-- Customizable: background, foreground, accent, cursor colors
-- Reactive theme switching with immediate UI update
+The DMG includes a step-by-step guide (`How to install (no admin needed).txt`). In short:
 
-#### CertificateHelper
-- Generates self-signed HTTPS certificates on first run
-- Uses OpenSSL command-line tool (available on macOS)
-- Caches certificates in ~/Library/Application\ Support/SeshanTerminal/Certs/
-- Certificates valid for 365 days
-- Auto-generated for localhost domain
+1. Drag **Prism Terminal** into `~/Applications`, the Applications folder in your home folder. If you don't have one, create it. You don't need the system-wide `/Applications` folder.
+2. The app isn't notarized, so clear the download flag once. Run this in the built-in Terminal app (no `sudo` needed):
+   ```sh
+   xattr -dr com.apple.quarantine ~/Applications/"Prism Terminal.app"
+   ```
+   Or use **System Settings → Privacy & Security → Open Anyway**.
 
-### Data Flow
+Tip: if you download the DMG with `curl` or `gh run download` instead of a browser, macOS doesn't flag it, so you can skip step 2.
 
-```
-User Input (SwiftUI) → ActiveSession.send() → Darwin.write() → PTY Master FD
-PTY → Darwin.read() → DispatchSourceRead → TerminalSession.output → UI Update
-WebSocket Client → WebSocketPtyHandler.channelRead() → PTY Master FD
-PTY → WebSocketPtyHandler.spawnPTYAndStartReading() → WebSocket Frame → Client
-```
+The app never asks for elevated privileges:
 
-### Multi-Session Flow
+- Settings are saved to `~/Library/Application Support/Prism Terminal/settings.json`.
+- Shells run as you, in your home folder.
+- It installs no helper tools, launch daemons or kernel extensions.
 
-```
-SessionManager (ObservableObject)
-├── TerminalSession #1 (PTY + Env A)
-├── TerminalSession #2 (PTY + Env B)  ← Active
-└── TerminalSession #N (PTY + Env N)
+macOS may ask whether the app can access Desktop, Documents or Downloads when a command touches them. Those are per-user consent prompts, not admin prompts.
 
-Tab Click → SessionManager.setActiveSession(id) → activeSessionId updates
-ContentView observes activeSessionId → displays activeSession.output
+## Developing locally
+
+You need Node.js 20 or newer. On a Mac without admin rights, you can install Node into your home folder with [nvm](https://github.com/nvm-sh/nvm) or `fnm`.
+
+```sh
+npm install        # also fixes node-pty's helper permissions
+npm start          # run the app
+npm run dist:mac   # build dist/Prism-Terminal-<version>-<arch>.dmg on a Mac
 ```
 
-### Data Flow
+## Project layout
 
 ```
-User Input (SwiftUI) → TerminalViewModel.send() → Darwin.write() → PTY Master FD
-PTY → Darwin.read() → DispatchSourceRead → TerminalViewModel.output → UI Update
-WebSocket Client → WebSocketPtyHandler.channelRead() → PTY Master FD
-PTY → WebSocketPtyHandler.spawnPTYAndStartReading() → WebSocket Frame → Client
+src/main/main.js        windows, menus, shells (node-pty), settings IPC
+src/main/preload.js     the narrow, sandboxed bridge exposed to the page
+src/main/settings.js    defaults, validation, saving to Application Support
+src/renderer/app.js     tabs, split panes, xterm.js, find bar, theme editor
+src/renderer/themes.js  built-in presets (add your own here)
+src/renderer/styles.css all colours come from CSS variables set by the theme
+scripts/package-dmg.sh  ad-hoc signing, PTY smoke test, DMG creation
+.github/workflows/      CI that builds and releases the DMGs
 ```
 
-## Usage
+### Changing the name or adding presets
 
-### Running the App
+- **Rename the app**: change `productName` in `package.json` (in both places) and `appId` under `build`.
+- **Add a preset**: copy an entry in `src/renderer/themes.js`. Every colour is a `#rrggbb` hex value.
 
-```bash
-swift build
-.build/debug/SeshanTerminal
-```
+## Security
 
-The app opens and automatically starts:
-- Server on **https://localhost:8080** (HTTPS by default)
-- SwiftUI terminal view with Python 3 REPL
-- One initial terminal session
+The page runs with `contextIsolation`, `sandbox`, no Node integration and a strict Content Security Policy. It can only reach the system through the small API in `preload.js`. Links open in your default browser only if they are `http`, `https` or `mailto`.
 
-### Terminal Tabs
+## License
 
-- **Create Tab**: Click `+` button to spawn new isolated terminal session
-- **Switch Tab**: Click any tab label to switch active session
-- **Close Tab**: Click `x` on tab (minimum 1 tab always remains)
-- **Isolation**: Each tab has separate PTY, environment, working directory
-
-### Theme Selection
-
-- Click **🎨** (palette) icon to select theme
-- Options: Catppuccin, Dracula, OneDark, Seshan
-- Theme applies immediately to active terminal
-
-### Python Support
-
-- Auto-detects Python 3 on system
-- Sets `PYTHONUNBUFFERED=1` for unbuffered output
-- Creates `alias python=python3` in shell
-- Supports running Python scripts and REPL
-
-### HTTPS Access
-
-- Navigate to **https://localhost:8080** in browser (Safari/Chrome)
-- Self-signed certificate auto-generated on first run
-- Certificate stored in: `~/Library/Application Support/SeshanTerminal/Certs/`
-- Browser may show security warning (expected for self-signed cert)
-
-## Packaging & Notarization
-
-This repository includes helper packaging scripts in the `packaging/` folder to create a DMG or a PKG and to assist with codesigning and notarization.
-
-- `packaging/create_dmg.sh` — simple DMG builder (uses a `.VolumeIcon.icns` if present on the volume).
-- `packaging/build_pkg.sh` — builds a `.pkg` from an `.app` using `pkgbuild`.
-- `packaging/sign_and_notarize.sh` — helper script to perform `codesign` and submit artifacts to Apple's notarization service (`notarytool` recommended, `altool` fallback supported).
-
-Notarization notes:
-- Prefer using `xcrun notarytool` with an API key: set `NOTARY_KEY_PATH`, `NOTARY_KEY_ID`, and `NOTARY_ISSUER` environment variables before running `packaging/sign_and_notarize.sh`.
-- As a fallback you can use `APPLE_ID` and `APP_SPECIFIC_PASSWORD` (app-specific password) with `BUNDLE_ID` set for `altool` submissions.
-- The `sign_and_notarize.sh` script will attempt to staple the notarization ticket with `xcrun stapler` when available.
-
-Example (recommended, using notarytool):
-```
-export SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)"
-export NOTARY_KEY_PATH="/path/to/AuthKey_ABC123DEFG.p8"
-export NOTARY_KEY_ID="ABC123DEFG"
-export NOTARY_ISSUER="TEAMID"
-./packaging/sign_and_notarize.sh /path/to/SeshanTerminal.pkg
-```
-
-If you prefer to sign/notarize locally via Xcode's Organizer, that workflow is also suitable — the helper scripts are provided as a lightweight alternative for CI or local terminal workflows.
- 
-Quick checklist for producing distributables
-------------------------------------------
-
-- Build the app (recommended: Archive in Xcode for production builds). For development you can use `swift build` but Xcode Archives are recommended for proper code signing:
-
-```bash
-# Xcode: Product -> Archive -> Export (Developer ID)
-# or
-swift build -c release
-```
-
-- Create an installer package from the `.app` (the helper script will do this if you pass an `.app`):
-
-```bash
-# The sign_and_notarize.sh script can accept an .app and will build a pkg
-./packaging/sign_and_notarize.sh /path/to/SeshanTerminal.app
-```
-
-- Create a DMG (optional):
-
-```bash
-# create a DMG using the helper; optionally ensure packaging/.VolumeIcon.icns exists on the mounted volume
-./packaging/create_dmg.sh /path/to/SeshanTerminal.app
-```
-
-CI (GitHub Actions) example (high level)
-----------------------------------------
-
-Below is a minimal GitHub Actions job snippet demonstrating how you might run build, sign, and notarize steps using repository secrets. This is a template — adapt to your CI environment.
-
-```yaml
-jobs:
-  build-and-notarize:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install dependencies
-        run: xcode-select --install || true
-      - name: Build (Xcode Archive)
-        run: |
-          xcodebuild -project YourProject.xcodeproj -scheme SeshanTerminal -configuration Release -archivePath build/SeshanTerminal.xcarchive archive
-          xcodebuild -exportArchive -archivePath build/SeshanTerminal.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export
-      - name: Sign & Notarize
-        env:
-          SIGNING_IDENTITY: ${{ secrets.SIGNING_IDENTITY }}
-          INSTALLER_SIGNING_IDENTITY: ${{ secrets.INSTALLER_SIGNING_IDENTITY }}
-          NOTARY_KEY_PATH: ${{ secrets.NOTARY_KEY_BASE64 }} # store key base64 and write to file in runner
-          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
-          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
-        run: |
-          echo "$NOTARY_KEY_PATH" | base64 --decode > notary.p8
-          ./packaging/sign_and_notarize.sh build/export/SeshanTerminal.pkg
-```
-
-Security notes:
-- Never store raw private keys or passwords directly in repository; use CI secrets. For `notarytool` prefer App Store Connect API keys (.p8) with restricted access.
-- Test the process locally before adding to CI to validate identities, bundle identifiers, and the exported `.app`/`.pkg` layout.
-
-## Project Structure
-
-```
-SeshanTerminal/
-├── Package.swift                          # Swift Package manifest (with NIOSSL)
-├── README.md                              # This file
-├── .gitignore                             # Git ignore rules
-├── SeshanTerminal/
-│   ├── Bridging-Header.h                  # C header bridge
-│   ├── Sources/
-│   │   ├── SeshanTerminalApp.swift        # @main app entry point
-│   │   ├── ContentView.swift              # Multi-tab SwiftUI terminal view with themes + logo
-│   │   ├── SessionManager.swift           # Tab/session lifecycle management
-│   │   ├── TerminalSession.swift          # Per-session PTY + environment isolation
-│   │   ├── ThemeManager.swift             # Theme state management
-│   │   ├── TerminalViewModel.swift        # Legacy MVVM (deprecated, use TerminalSession)
-│   │   ├── LocalServer.swift              # NIO server with HTTPS support
-│   │   ├── HTTPStaticFileHandler.swift    # HTTP handler for files + logo assets
-│   │   ├── WebSocketHandler.swift         # WebSocket PTY bridge
-│   │   ├── CertificateHelper.swift        # Self-signed HTTPS cert generation
-│   │   ├── PtyBridge/
-│   │   │   ├── PtyBridge.c                # C implementation (python support)
-│   │   │   └── include/
-│   │   │       ├── PtyBridge.h            # C header
-│   │   │       └── module.modulemap       # Module mapping
-│   │   └── Bridging-Header.h              # Swift↔C bridge
-│   ├── Resources/
-│   │   ├── AppIcon.icns                   # Application icon for .app bundle
-│   │   ├── TerminalLogos/                 # 4 logo variants (256x256 PNG)
-│   │   │   ├── Terminal_1.png
-│   │   │   ├── Terminal_2.png
-│   │   │   ├── Terminal_3.png
-│   │   │   └── Terminal_4.png
-│   └── Web/
-│       ├── index.html                     # Frontend HTML with logo display
-│       ├── xterm.css                      # Terminal styling
-│       └── xterm.js                       # xterm.js library
-├── packaging/
-│   ├── README.md                          # Packaging instructions
-│   ├── TerminalLogos/                     # Copy of logo resources for packaging
-│   ├── icon.iconset/                      # Icon set for DMG volume icon
-│   ├── .VolumeIcon.icns                   # Generated DMG volume icon
-│   ├── create_dmg.sh                      # DMG builder script
-│   ├── build_pkg.sh                       # PKG builder script
-│   └── sign_and_notarize.sh               # Code signing & notarization helper
-└── LICENSE                                # License file
-```
-
-## Requirements
-
-- macOS 13.0+
-- Swift 5.9+
-- Xcode 15+ (for development)
-- OpenSSL (included with macOS, used for HTTPS cert generation)
-
-## Implementation Details
-
-### PTY Management
-
-- Uses `openpty()` to create pseudo-terminal pairs per session
-- `spawn_pty()` forks a child process and redirects stdio to the slave terminal
-- Each session monitors its own master FD with `DispatchSourceRead` for async I/O
-- Supports multiple concurrent PTY connections (one per tab)
-- Environment setup: `PYTHONUNBUFFERED=1`, `alias python=python3` in shell init
-
-### Networking
-
-- **HTTP/HTTPS**: Serves static files (index.html, xterm assets) on port 8080
-- **HTTPS**: Self-signed certificates auto-generated using OpenSSL
-- **WebSocket**: Upgrades HTTP connections for bidirectional PTY communication
-- **Server**: `MultiThreadedEventLoopGroup` handles concurrent connections
-- **SSL/TLS**: NIOSSLServerHandler for secure connections (https://localhost:8080)
-
-### Memory & Error Handling
-
-- Proper file descriptor cleanup with `Darwin.close()`
-- Process termination with `Darwin.kill()` on session close
-- DispatchSource cancellation handlers for resource cleanup
-- Non-blocking I/O with `fcntl(F_SETFL, O_NONBLOCK)`
-- Per-session cleanup: each tab closes its own PTY on close
-
-### Session Isolation
-
-- Each `TerminalSession` has unique:
-  - UUID identifier
-  - Dedicated PTY (master/slave pair)
-  - Dedicated DispatchQueue for reads
-  - Independent output buffer
-  - Configurable working directory
-  - Isolated environment variables
-- Sessions don't interfere: closing one doesn't affect others
-- Switching tabs: just changes `SessionManager.activeSessionId` binding
-
-### Theme System
-
-- Four built-in color themes with customizable palettes
-- `ThemeManager` tracks current theme as `@Published` property
-- `ContentView` subscribes to theme changes for reactive UI updates
-- Colors applied to: background, foreground, accent, cursor
-- Themes immediately reflected in running terminal
-
-### HTTPS Certificate Generation
-
-- Runs on first app start if certs don't exist
-- Uses system `openssl` command: 
-  ```bash
-  openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes
-  ```
-- Certs stored: `~/Library/Application Support/SeshanTerminal/Certs/`
-- Valid for 365 days
-- Self-signed for localhost only
-
-## Notes
-
-### v2.0 Features (Latest)
-- Multiple terminal tabs with session isolation
-- HTTPS support with auto-generated self-signed certificates
-- Theme customization (4 built-in themes)
-- Python 3 auto-detection and environment aliasing
-- Per-session environment variables and working directories
-
-### Legacy Components
-- `TerminalViewModel.swift` - Original single-session implementation, kept for reference
-- Consider migrating to `TerminalSession` for new features
-
-### Known Limitations
-- HTTPS certificates are self-signed (browser warnings expected)
-- Only supports macOS 13.0+ (OpenSSL/PTY availability)
-- WebSocket handler uses `/bin/zsh`, native view uses python3 (configurable)
-- VS Code editor may show false "module not found" warnings despite successful builds
+MIT

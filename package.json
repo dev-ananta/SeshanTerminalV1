@@ -1,0 +1,67 @@
+{
+  "name": "prism-terminal",
+  "productName": "Prism Terminal",
+  "version": "1.0.0",
+  "description": "A themeable terminal for macOS that runs without admin rights.",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "postinstall": "node scripts/fix-node-pty.js",
+    "start": "electron .",
+    "check": "node --check src/main/main.js && node --check src/main/preload.js && node --check src/main/settings.js && node --check src/renderer/app.js && node --check src/renderer/themes.js",
+    "pack:mac": "electron-builder --mac dir --publish never",
+    "dist:mac": "npm run pack:mac && bash scripts/package-dmg.sh"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-search": "^0.16.0",
+    "@xterm/addon-unicode11": "^0.9.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
+    "node-pty": "^1.1.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.prismterminal",
+    "productName": "Prism Terminal",
+    "copyright": "MIT License",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/*.map",
+      "!node_modules/node-pty/prebuilds/win32-*/**",
+      "!node_modules/node-pty/{src,deps,third_party,scripts,typings,node-addon-api}/**",
+      "!node_modules/node-pty/binding.gyp"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/node-pty/**"
+    ],
+    "npmRebuild": false,
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "darkModeSupport": true,
+      "minimumSystemVersion": "12.0",
+      "extendInfo": {
+        "LSApplicationCategoryType": "public.app-category.developer-tools",
+        "NSDesktopFolderUsageDescription": "Commands you run in the terminal may read or write files on your Desktop.",
+        "NSDocumentsFolderUsageDescription": "Commands you run in the terminal may read or write files in Documents.",
+        "NSDownloadsFolderUsageDescription": "Commands you run in the terminal may read or write files in Downloads.",
+        "NSRemovableVolumesUsageDescription": "Commands you run in the terminal may access removable drives.",
+        "NSNetworkVolumesUsageDescription": "Commands you run in the terminal may access network drives."
+      }
+    }
+  }
+}

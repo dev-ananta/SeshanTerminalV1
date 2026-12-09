@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Prism Terminal</title>
+  <link rel="stylesheet" href="../../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header id="tabbar">
+      <div id="tabs" role="tablist" aria-label="Terminals"></div>
+      <button id="btn-new-tab" class="icon-btn" title="New Tab (⌘T)" aria-label="New tab">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+      </button>
+      <div class="drag-space"></div>
+      <button id="btn-split" class="icon-btn" title="Split Pane (⌘D)" aria-label="Split pane">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1.5" /><path d="M8 3v10" /></svg>
+      </button>
+      <button id="btn-settings" class="icon-btn" title="Appearance &amp; Settings (⌘,)" aria-label="Settings">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="5" r="2" /><circle cx="11" cy="11" r="2" /><path d="M7 5h6.5M2.5 11H9M2.5 5H3M13 11h.5" /></svg>
+      </button>
+    </header>
+
+    <main id="workspace"></main>
+
+    <div id="findbar" hidden>
+      <input id="find-input" type="text" placeholder="Find" spellcheck="false" aria-label="Find">
+      <span id="find-count"></span>
+      <button id="find-case" class="find-opt" title="Match Case" aria-pressed="false">Aa</button>
+      <button id="find-regex" class="find-opt" title="Use Regular Expression" aria-pressed="false">.*</button>
+      <button id="find-prev" class="icon-btn small" title="Previous (⇧Enter)" aria-label="Previous match">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
+      </button>
+      <button id="find-next" class="icon-btn small" title="Next (Enter)" aria-label="Next match">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+      </button>
+      <button id="find-close" class="icon-btn small" title="Close (Esc)" aria-label="Close find">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      </button>
+    </div>
+
+    <aside id="settings" aria-label="Settings" hidden>
+      <div class="settings-head">
+        <h2>Appearance</h2>
+        <button id="settings-close" class="icon-btn" title="Close (Esc)" aria-label="Close settings">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+      <div id="settings-body"></div>
+    </aside>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="../../node_modules/@xterm/addon-search/lib/addon-search.js"></script>
+  <script src="../../node_modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>
+  <script src="../../node_modules/@xterm/addon-unicode11/lib/addon-unicode11.js"></script>
+  <script src="themes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
